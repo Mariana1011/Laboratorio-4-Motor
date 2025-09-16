@@ -45,10 +45,10 @@
 #define LCD_BL     0x08
 
 // ---- FIFO para códigos IR ----
-#define IR_FIFO_SZ 8   // potencia de 2: 8,16...
+#define IR_FIFO_SZ 8
 
 // ---- Encoder: cuentas por vuelta (CPS) ----
-#define CPS  8   // <-- AJUSTA según tu rueda (p.ej., N=5 -> 20)
+#define CPS  8
 
 // ---- TB6612: helpers de PWM/dirección ----
 static inline void pwm_set(uint8_t duty);
@@ -60,11 +60,11 @@ static inline void motor_brake_soft(void);
 // ---- RAW IR logger ----
 #define RAW_MAX 120
 
-// --- Decoder genérico por umbral (µs) ---
-#define GEN_GAP_NEWFRAME   12000   // gap >12 ms -> nueva trama (ajústalo 10–20 ms)
+// --- Decoder ---
+#define GEN_GAP_NEWFRAME   12000   // gap >12 ms -> nueva trama
 #define GEN_MARK_MIN         200   // mark mínimo válido
 #define GEN_MARK_MAX        1200   // mark máximo válido
-#define GEN_SPACE_THRESHOLD 1000   // space < 1000 => '0' ; >=1000 => '1' (ajústalo)
+#define GEN_SPACE_THRESHOLD 1000   // space < 1000 => '0' ; >=1000 => '1'
 #define GEN_MIN_BITS          12   // mínimo de bits válidos para “aceptar” una trama
 
 
@@ -132,7 +132,7 @@ static inline void ir_fifo_push(uint32_t code);
 bool IR_GetHex(uint32_t *code);
 void IR_PrintIfAny(void);
 
-// LCD (ya tienes I2C1): driver mínimo PCF8574+HD44780 4-bit
+// LCD:
 static void pcf8574_write(uint8_t v);
 static void lcd_pulse(uint8_t v);
 static void lcd_write4(uint8_t half, uint8_t rs);
@@ -239,17 +239,13 @@ int main(void)
 	    t_lcd = HAL_GetTick();
 
 	    char l1[24], l2[24];             // buffers un poco más grandes
-	    int rpm10 = (int)(g_rpm*10.0f + (g_rpm>=0?0.5f:-0.5f));  // fijo-punto 0.1
+	    int rpm10 = (int)(g_rpm*10.0f + (g_rpm>=0?0.5f:-0.5f));
 	    uint16_t ir_low16 = (uint16_t)(g_last_ir & 0xFFFFu);
 
-	    // Línea 1: Duty y RPM (usar formatos enteros; ¡nada de %f!)
-	    // g_duty = uint8_t  -> %u
-	    // rpm10/10 y rpm10%10 -> %d
-	    //snprintf(l1, sizeof l1, "D:%3u RPM:%3d.%1d ",
-	    	//	g_cmd_name, rpm10/10, (rpm10>=0)?(rpm10%10):-(rpm10%10));
+	    // Línea 1:
 	    snprintf(l1, sizeof l1, "D:%-1s RPM:%3d.%1d ", g_cmd_name,rpm10/10, abs(rpm10%10));
 
-	    // Línea 2: medias vueltas e IR (tipos: long y unsigned hex)
+	    // Línea 2:
 	    snprintf(l2, sizeof l2, "H:%ld IR:%04X ",
 	             (long)g_halfturns, (unsigned)ir_low16);
 
@@ -257,7 +253,7 @@ int main(void)
 	    lcd_goto(1,0); lcd_print(l2);
 	  }
 
-	  // 3)  (t_ms,rpm,dir,halfturns)
+	  // 3)
 	  tx_line();
 
 	  // 4)
@@ -588,10 +584,10 @@ void HAL_IncTick(void){
   while(seg <= -(CPS/2)){ g_halfturns--; seg += (CPS/2); }
 
   static uint8_t ms=0; ms++;
-  if(ms>=100){ // o 50 si prefieres
+  if(ms>=100){
     int32_t acc = enc_acc;                 // cachea antes de resetear
     float revs = (float)acc / (float)CPS;
-    g_rpm = (revs/0.1f)*60.0f;             // si usas 50 ms: 0.05f
+    g_rpm = (revs/0.1f)*60.0f;
     g_dir_win = (acc>0)? +1 : (acc<0)? -1 : 0;  // dirección promedio de la ventana
     enc_acc=0; ms=0;
   }
@@ -606,7 +602,7 @@ static void IR_PrintRaw(void){
   if(!raw_frame_ready) return;
   raw_frame_ready = 0;
 
-  // Encabezado legible
+
   CDC_Transmit_FS((uint8_t*)"RAW:", 4);
   for(uint16_t i=0;i<raw_n;i++){
     char s[12];
@@ -752,7 +748,7 @@ static void lcd_goto(uint8_t row, uint8_t col){
 }
 static void lcd_print(const char *s){ while(*s) lcd_data((uint8_t)*s++); }
 
-// ---------- Telemetría CSV ----------
+// ---------- Telemetría ----------
 static void tx_line(void){
   static uint8_t header_sent = 0;
   if(!tx_on) { header_sent = 0; return; }
